@@ -39,7 +39,7 @@ function Room() {
     return <span>Loading...</span>;
   }
 
-  let radiatorRows = room.radiators.map((r: any) => {
+  let radiatorRows = [...room.radiators].sort((a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, undefined, { numeric: true })).map((r: any) => {
     return (<tr key={r.radiatorId} onClick={() => navigate(`/emitters/${r.radiatorId}`)} style={{ 'cursor': 'pointer' }}>
       <td>{r.radiatorId}</td>
       <td>{r.name}</td>

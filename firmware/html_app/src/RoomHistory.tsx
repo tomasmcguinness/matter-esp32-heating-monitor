@@ -139,10 +139,12 @@ function RoomHistory() {
           setName(room.name);
           setTarget(room.targetTemperature ?? null);
           setRadiators(
-            (room.radiators ?? []).map((r: { radiatorId: number; name: string }) => ({
-              radiatorId: r.radiatorId,
-              name: r.name,
-            }))
+            (room.radiators ?? [])
+              .map((r: { radiatorId: number; name: string }) => ({
+                radiatorId: r.radiatorId,
+                name: r.name,
+              }))
+              .sort((a: Radiator, b: Radiator) => a.name.localeCompare(b.name, undefined, { numeric: true }))
           );
         }
       })

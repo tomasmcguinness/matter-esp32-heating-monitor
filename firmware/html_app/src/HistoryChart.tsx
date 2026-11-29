@@ -37,6 +37,11 @@ export type ChartProps = {
   modes?: ModeSpan[];
 };
 
+// The width of each y axis, values and label together. Fixed rather than left to uPlot, so that
+// a chart reading "10000" lines up with one reading "2.5" -- see the axes below.
+const Y_AXIS_PX = 56;
+const Y_LABEL_PX = 20;
+
 // The strip's colours, and its height in CSS pixels. Idle time is left blank; time with no recorded
 // mode is grey, so an outage reads differently from the heat pump being off.
 const MODE_COLOURS = { heating: "#fd7e14", hotWater: "#6f42c1", noData: "#adb5bd", defrost: "#0dcaf0" } as const;
@@ -217,12 +222,16 @@ export function Chart({
                   size: 50 + stripPx - 10,
                 }
               : {},
-            { label: unit },
-            // Only drawn when something is on it. Its grid is off so the two axes' gridlines
-            // don't overlay each other at unrelated values.
-            ...(rightUnit
-              ? [{ label: rightUnit, scale: "y2", side: 1, grid: { show: false } }]
-              : []),
+            // Every chart gets the same fixed space on both sides, so their plot areas -- and the
+            // hour marks under them -- line up down the page. Without a right-hand axis a chart
+            // would otherwise be wider than one with, and its hours would drift out of step.
+            { label: unit || " ", size: Y_AXIS_PX, labelSize: Y_LABEL_PX },
+            // The right-hand axis when something is on it, with its grid off so the two axes'
+            // gridlines don't overlay each other at unrelated values. Otherwise an empty one that
+            // only takes up the same room.
+            rightUnit
+              ? { label: rightUnit, scale: "y2", side: 1, grid: { show: false }, size: Y_AXIS_PX, labelSize: Y_LABEL_PX }
+              : { label: " ", scale: "y", side: 1, grid: { show: false }, ticks: { show: false }, values: () => [], size: Y_AXIS_PX, labelSize: Y_LABEL_PX },
           ],
         },
         drawn,

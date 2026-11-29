@@ -127,7 +127,7 @@ function HeatPump({ heatPump, subscription }: { heatPump: HeatPumpData | null | 
       </div>
       {heatPump?.zones.map(zone =>
         <div key={zone.endpointId}>
-          <h6 style={{ marginTop: '15px' }}>{zone.name ?? (zone.waterHeater ? "Hot Water" : `Heating (endpoint ${zone.endpointId})`)}</h6>
+          <h6 style={{ marginTop: '15px' }}>{zone.name?.trim() || (zone.waterHeater ? "Hot Water" : `Heating (endpoint ${zone.endpointId})`)}</h6>
           <div className="card-group" style={{ marginBottom: '5px' }}>
             <Card title="Temperature"><Temperature>{zone.localTemperature}</Temperature></Card>
             <Card title="Target"><Temperature>{zone.heatingSetpoint}</Temperature></Card>

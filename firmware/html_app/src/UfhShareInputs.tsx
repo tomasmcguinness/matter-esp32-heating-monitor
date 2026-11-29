@@ -44,7 +44,7 @@ function UfhShareInputs({ roomId, shares, onChange }: {
       }
 
       setTakenElsewhere(taken);
-      setManifolds(radiators.filter(isUfhManifold).sort((a: Manifold, b: Manifold) => a.radiatorId - b.radiatorId));
+      setManifolds(radiators.filter(isUfhManifold).sort((a: Manifold, b: Manifold) => a.name.localeCompare(b.name, undefined, { numeric: true })));
     };
 
     load();

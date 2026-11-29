@@ -118,7 +118,7 @@ function buildGroups(rooms: Room[]): Group[] {
   let x = FIRST_COL_X;
 
   return rooms.map((room) => {
-    const radiators = [...room.radiators].sort((a, b) => a.radiatorId - b.radiatorId);
+    const radiators = [...room.radiators].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 
     // A room with no radiators still gets a slot, so it keeps its header instead of vanishing from
     // the schematic. Its column carries no radiator and draws no drop.

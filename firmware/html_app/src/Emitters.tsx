@@ -16,6 +16,10 @@ function Emitters() {
   let navigate = useNavigate();
 
   let [emitterList, setEmitterList] = useState<any>([]);
+  // Each room's temperature by room id, and the room each radiator is in, from GET /api/rooms --
+  // GET /api/radiators does not carry the room. Room temperatures follow the "room" push.
+  const [roomTemps, setRoomTemps] = useState<Map<number, number | null>>(new Map());
+  const [roomOfRadiator, setRoomOfRadiator] = useState<Map<number, number>>(new Map());
 
   const {subscribe, unsubscribe} = useContext(WebSocketContext);
 
@@ -48,8 +52,13 @@ function Emitters() {
       }));
     })
 
+    subscribe("room", (message: { roomId: number; temperature?: number | null }) => {
+      setRoomTemps((current) => new Map(current).set(message.roomId, message.temperature ?? null));
+    })
+
     return () => {
       unsubscribe("radiator")
+      unsubscribe("room")
     }
   }, [subscribe, unsubscribe])
 
@@ -63,8 +72,26 @@ function Emitters() {
       }
     };
 
+    const fetchRooms = async () => {
+      const response = await fetch("/api/rooms");
+
+      if (response.ok) {
+        const rooms: { roomId: number; currentTemperature: number | null; radiators: { radiatorId: number }[] }[] = await response.json();
+        setRoomTemps(new Map(rooms.map((r) => [r.roomId, r.currentTemperature])));
+        setRoomOfRadiator(new Map(rooms.flatMap((r) => r.radiators.map((rad) => [rad.radiatorId, r.roomId] as [number, number]))));
+      }
+    };
+
     fetchEmitters();
+    fetchRooms();
   }, []);
+
+  // The temperature of the room a radiator is in, which its output is worked out against. A
+  // manifold is in no room, so it shows a dash.
+  const roomTemperature = (radiatorId: number) => {
+    const roomId = roomOfRadiator.get(radiatorId);
+    return roomId === undefined ? null : roomTemps.get(roomId) ?? null;
+  };
 
   // A manifold's third column is its flow now, scaled from its calibration, where a radiator's is
   // its rating.
@@ -79,11 +106,12 @@ function Emitters() {
       <td><Temperature>{n.returnTemp}</Temperature></td>
       <td><Temperature>{n.flowTemp == null || n.returnTemp == null ? null : Math.abs(n.flowTemp - n.returnTemp)}</Temperature></td>
       <td><Temperature>{n.meanWaterTemperature}</Temperature></td>
+      <td><Temperature>{roomTemperature(n.radiatorId)}</Temperature></td>
       <td><Power>{n.currentOutput}</Power></td>
     </tr>
   );
 
-  const sorted = [...emitterList].sort((a: any, b: any) => a.radiatorId > b.radiatorId ? 1 : -1);
+  const sorted = [...emitterList].sort((a: any, b: any) => a.name.localeCompare(b.name, undefined, { numeric: true }));
   const radiators = sorted.filter(e => !isUfhManifold(e));
   const manifolds = sorted.filter(e => isUfhManifold(e));
 
@@ -97,6 +125,7 @@ function Emitters() {
         <th>Return</th>
         <th>ΔT</th>
         <th>MWT</th>
+        <th>Room Temp</th>
         <th>Output</th>
       </tr>
     </thead>

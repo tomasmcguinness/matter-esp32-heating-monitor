@@ -72,7 +72,12 @@ const TEMP_SERIES = [
 
 const COP_SERIES = [{ label: "COP", stroke: "#9354d9" }];
 
-const HUMIDITY_SERIES = [{ label: "Outdoor", stroke: "#5cb85c" }];
+// The temperatures with outdoor humidity on a right-hand axis, for days that recorded it. A
+// separate constant rather than built on the fly, since Chart compares its series by identity.
+const TEMP_HUMIDITY_SERIES = [
+  ...TEMP_SERIES,
+  { label: "Outdoor humidity", stroke: "#20c997", axis: "right" as const },
+];
 
 // How much heat defrosting took back out of the heating water, which is negative on the heat
 // meter, shown as a positive "pulled out" figure. Below it, what the defrosts cost besides: the
@@ -219,19 +224,19 @@ function History() {
   const powerData = hasPoints
     ? toPlotData(points, [COL.heatPower, COL.elecPower], [1, 1])
     : null;
+  // Only on a day that recorded some: every day before the sensor was added reads null throughout,
+  // and an empty humidity line and axis there would just be noise.
+  const hasHumidity = hasPoints && points.some((p) => p[COL.outdoorHumidity] !== null && p[COL.outdoorHumidity] !== undefined);
+
   const tempData = hasPoints
     ? toPlotData(
         points,
-        [COL.flowTemp, COL.returnTemp, COL.outdoorTemp, COL.averageInternalTemp],
-        [0.01, 0.01, 0.01, 0.01]
+        [COL.flowTemp, COL.returnTemp, COL.outdoorTemp, COL.averageInternalTemp, ...(hasHumidity ? [COL.outdoorHumidity] : [])],
+        [0.01, 0.01, 0.01, 0.01, 0.01]
       )
     : null;
   const copData = hasPoints ? toPlotData(points, [COL.cop], [0.01]) : null;
 
-  // Only on a day that recorded some: every day before the sensor was added reads null throughout,
-  // and an empty chart there would just be noise.
-  const hasHumidity = hasPoints && points.some((p) => p[COL.outdoorHumidity] !== null && p[COL.outdoorHumidity] !== undefined);
-  const humidityData = hasHumidity ? toPlotData(points, [COL.outdoorHumidity], [0.01]) : null;
 
   // Memoised because Chart rebuilds the plot whenever this array changes identity.
   const modes = useMemo(() => modeSpans(data), [data]);
@@ -315,15 +320,22 @@ function History() {
           </div>
 
           <Chart title="Power" data={powerData} series={POWER_SERIES} unit="W" modes={modes} />
-          <Chart title="Temperatures" data={tempData} series={TEMP_SERIES} unit="&deg;C" modes={modes} />
-          {hasHumidity && <Chart title="Outdoor humidity" data={humidityData} series={HUMIDITY_SERIES} unit="%" modes={modes} />}
+          <Chart
+            title={hasHumidity ? "Temperatures and humidity" : "Temperatures"}
+            data={tempData}
+            series={hasHumidity ? TEMP_HUMIDITY_SERIES : TEMP_SERIES}
+            unit="&deg;C"
+            rightUnit={hasHumidity ? "%" : undefined}
+            rightDecimals={0}
+            modes={modes}
+          />
           {/* Instantaneous COP, unlike the card above, which is the day's integrated figure.
               Gaps are the heat source being off rather than missing data. */}
           <Chart title="COP" data={copData} series={COP_SERIES} unit="" decimals={2} modes={modes} />
 
           {/* Recorded by the device each hour (TASK-45), so it costs one small file, not a read of
               every radiator's and room's day. */}
-          <HeatBalance key={date} date={date} defrosts={defrosts} />
+          <HeatBalance key={date} date={date} defrosts={defrosts} home={data} />
         </>
       )}
     </>
